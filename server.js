@@ -25,22 +25,21 @@ function parseMyClippings(txt) {
 
     entries.forEach(entry => {
         const lines = entry.trim().split('\n');
-        if (lines.length < 3) return;
+        if (lines.length < 2) return;
 
-        const headerLine = lines[0];
-        const metaLine = lines[1];
-        const content = lines.slice(2).join('\n').trim();
+        const headerLine = lines[0].replace(/\r$/, '');
+        const metaLine = lines[1].replace(/\r$/, '');
+        const content = lines.slice(2).join('\n').trim().replace(/\r$/, '');
 
-        const titleMatch = headerLine.match(/^(.+?)\s*\((.+?)\)$/);
-        if (!titleMatch) return;
+        const parsed = parseBookTitle(headerLine);
+        if (!parsed) return;
 
-        const bookTitle = titleMatch[1].trim();
-        const author = titleMatch[2].trim();
+        const { bookTitle, author } = parsed;
 
-        const typeMatch = metaLine.match(/- (你的高亮|你的笔记)/);
+        const typeMatch = metaLine.match(/-.*(标注|高亮|笔记)/);
         if (!typeMatch) return;
 
-        const locationMatch = metaLine.match(/位置\s*(\d+-?\d*)/);
+        const locationMatch = metaLine.match(/位置\s*#?(\d+-?\d*)/);
         const dateMatch = metaLine.match(/添加于\s*(.+)/);
 
         const location = locationMatch ? locationMatch[1] : '未知位置';
@@ -62,6 +61,25 @@ function parseMyClippings(txt) {
     });
 
     return Object.values(books);
+}
+
+function parseBookTitle(headerLine) {
+    const parenMatches = headerLine.match(/\([^)]+\)/g);
+    if (!parenMatches || parenMatches.length === 0) return null;
+
+    if (parenMatches.length === 1) {
+        const titleMatch = headerLine.match(/^(.+?)\s*\((.+?)\)$/);
+        if (!titleMatch) return null;
+        return {
+            bookTitle: titleMatch[1].trim(),
+            author: titleMatch[2].trim()
+        };
+    } else {
+        const firstParenIndex = headerLine.indexOf('(');
+        const bookTitle = headerLine.substring(0, firstParenIndex).trim();
+        const author = parenMatches[parenMatches.length - 1].slice(1, -1).trim();
+        return { bookTitle, author };
+    }
 }
 
 app.listen(PORT, '0.0.0.0', () => {
