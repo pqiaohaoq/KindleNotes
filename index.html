@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kindle 笔记</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "KaiTi", "楷体", "STKaiti", serif;
+            background: #f5f5f5;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #1a1a1a;
+        }
+
+        .book {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .book-title {
+            font-size: 1.4em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #007185;
+            color: #007185;
+        }
+
+        .note-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .note-item:last-child {
+            border-bottom: none;
+        }
+
+        .note-highlight {
+            font-size: 1.05em;
+            line-height: 1.6;
+            color: #000;
+            margin-bottom: 8px;
+        }
+
+        .note-meta {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .book-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .book-item {
+            background: white;
+            border-radius: 8px;
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .book-item:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .book-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .book-item-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .book-item-author {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .book-item-notes-count {
+            font-size: 0.85em;
+            color: #007185;
+            background: #eef7f9;
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+
+        .notes-container {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .notes-container.show {
+            display: block;
+        }
+
+        .toggle-icon {
+            font-size: 0.8em;
+            color: #999;
+            transition: transform 0.2s;
+        }
+
+        .book-item.expanded .toggle-icon {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Kindle 笔记</h1>
+        <div id="notes-container"></div>
+    </div>
+
+    <script>
+        let kindleNotes = [];
+
+        async function loadNotes() {
+            try {
+                const response = await fetch('/api/notes');
+                kindleNotes = await response.json();
+                renderNotes();
+            } catch (error) {
+                console.error('加载笔记失败:', error);
+                document.getElementById('notes-container').innerHTML = '<div class="empty-state">加载笔记失败，请确保服务已启动</div>';
+            }
+        }
+
+        loadNotes();
+
+        function renderNotes() {
+            const container = document.getElementById('notes-container');
+
+            if (!kindleNotes || kindleNotes.length === 0) {
+                container.innerHTML = '<div class="empty-state">暂无笔记</div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="book-list">
+                    ${kindleNotes.map((book, index) => `
+                        <div class="book-item" data-index="${index}">
+                            <div class="book-item-header">
+                                <div>
+                                    <div class="book-item-title">${book.bookTitle}</div>
+                                    <div class="book-item-author">${book.author}</div>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:10px">
+                                    <span class="book-item-notes-count">${book.notes.length} 条标注</span>
+                                    <span class="toggle-icon">▼</span>
+                                </div>
+                            </div>
+                            <div class="notes-container">
+                                ${book.notes.map(note => `
+                                    <div class="note-item">
+                                        <div class="note-highlight">"${note.highlight}"</div>
+                                        <div class="note-meta">位置: ${note.location} · ${note.date}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            document.querySelectorAll('.book-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    item.classList.toggle('expanded');
+                    const notesContainer = item.querySelector('.notes-container');
+                    notesContainer.classList.toggle('show');
+                });
+            });
+        }
+
+        renderNotes();
+    </script>
+</body>
+</html>
