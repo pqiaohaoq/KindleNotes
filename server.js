@@ -5,19 +5,65 @@ const path = require('path');
 const app = express();
 const PORT = 3000;
 
+let cachedNotes = [];
+
 app.use(express.static(__dirname));
 
 app.get('/api/notes', (req, res) => {
+    res.json(cachedNotes);
+});
+
+function loadNotes() {
     const clippingsFile = path.join(__dirname, 'Clippings.txt');
 
     if (!fs.existsSync(clippingsFile)) {
-        return res.json({ error: 'Clippings.txt 文件不存在' });
+        console.error('Clippings.txt 文件不存在');
+        cachedNotes = [];
+        return;
     }
 
-    const txt = fs.readFileSync(clippingsFile, 'utf-8');
-    const books = parseMyClippings(txt);
-    res.json(books);
-});
+    try {
+        const txt = fs.readFileSync(clippingsFile, 'utf-8');
+        const books = parseMyClippings(txt);
+        cachedNotes = books;
+        console.log(`笔记已更新，共 ${books.length} 本书`);
+    } catch (error) {
+        console.error('加载笔记失败:', error);
+    }
+}
+
+function watchClippingsFile() {
+    const clippingsFile = path.join(__dirname, 'Clippings.txt');
+
+    if (!fs.existsSync(clippingsFile)) {
+        console.log('Clippings.txt 文件不存在，等待文件创建...');
+        fs.watch(path.dirname(clippingsFile), (eventType, filename) => {
+            if (filename === 'Clippings.txt' && eventType === 'rename') {
+                console.log('检测到 Clippings.txt 文件创建');
+                loadNotes();
+                startWatching();
+            }
+        });
+        return;
+    }
+
+    startWatching();
+}
+
+function startWatching() {
+    const clippingsFile = path.join(__dirname, 'Clippings.txt');
+
+    const watcher = fs.watch(clippingsFile, (eventType, filename) => {
+        console.log('检测到 Clippings.txt 文件变化:', eventType);
+        loadNotes();
+    });
+
+    watcher.on('error', (error) => {
+        console.error('文件监听错误:', error);
+    });
+
+    console.log('正在监听 Clippings.txt 文件变化...');
+}
 
 function parseMyClippings(txt) {
     const entries = txt.split('==========');
@@ -84,4 +130,6 @@ function parseBookTitle(headerLine) {
 
 app.listen(PORT, '0.0.0.0', () => {
     console.log(`服务运行在 http://0.0.0.0:${PORT}`);
+    loadNotes();
+    watchClippingsFile();
 });
