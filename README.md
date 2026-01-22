@@ -13,10 +13,11 @@ npm start
 
 ### Docker 运行
 ```bash
-# 构建镜像
-docker build -t kindle-notes .
+# 使用构建的镜像
+docker run -d -p 3000:3000 -v /path/to/Clippings.txt:/app/Clippings.txt --name kindle-notes <your-dockerhub-username>/kindle-notes:latest
 
-# 运行容器（挂载 Clippings.txt）
+# 或者本地构建
+docker build -t kindle-notes .
 docker run -d -p 3000:3000 -v /path/to/Clippings.txt:/app/Clippings.txt --name kindle-notes kindle-notes
 ```
 
@@ -33,3 +34,13 @@ docker run -d -p 3000:3000 -v /path/to/Clippings.txt:/app/Clippings.txt --name k
 1. 连接 Kindle 到电脑
 2. 在文件系统中找到 `documents/My Clippings.txt`
 3. 重命名为 `Clippings.txt` 并复制到电脑上
+
+## GitHub Actions 自动构建
+
+代码推送到 main/master 分支或打 tag 时，会自动构建并推送镜像到 Docker Hub。
+
+### 配置 Secrets
+
+在 GitHub 仓库 Settings > Secrets and variables > Actions 中添加：
+- `DOCKER_USERNAME`: Docker Hub 用户名
+- `DOCKER_PASSWORD`: Docker Hub 密码或 Access Token
