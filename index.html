@@ -154,12 +154,12 @@
 
         async function loadNotes() {
             try {
-                const response = await fetch('/api/notes');
+                const response = await fetch('/notes.json');
                 kindleNotes = await response.json();
                 renderNotes();
             } catch (error) {
                 console.error('加载笔记失败:', error);
-                document.getElementById('notes-container').innerHTML = '<div class="empty-state">加载笔记失败，请确保服务已启动</div>';
+                document.getElementById('notes-container').innerHTML = '<div class="empty-state">加载笔记失败</div>';
             }
         }
 
